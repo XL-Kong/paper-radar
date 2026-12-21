@@ -1,0 +1,3 @@
+# arXiv ids of papers you care about (strong likes). One per line, e.g. 1706.03762
+# scripts/sync_local_papers.sh appends ids from PDFs in ~/Documents/Papers.
+# Prefix a line with ! to keep an id here without using it.

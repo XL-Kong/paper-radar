@@ -1,0 +1,60 @@
+# Paper radar configuration. The defaults below are a worked example for
+# astronomy + machine learning; /setup-paper-radar rewrites them for your field.
+# arXiv category list: https://arxiv.org/category_taxonomy
+
+# Sources ------------------------------------------------------------------
+arxiv:                      # via rss.arxiv.org: each run takes that day's announcement
+  # Whole categories (astro is small enough to take everything)
+  full_categories: [astro-ph.IM, astro-ph.GA, astro-ph.SR, astro-ph.HE, astro-ph.CO, astro-ph.EP]
+  # Large ML categories are pre-filtered by these phrases in title/abstract
+  filtered_categories: [cs.LG, stat.ML, cs.AI, cs.CV]
+  # Case-insensitive whole words/phrases matched in title or abstract
+  filter_phrases:
+    - time series
+    - tokenization
+    - tokenizer
+    - foundation model
+    - irregularly sampled
+    - light curve
+    - spectra
+    - astronomy
+    - astronomical
+    - state space model
+
+# Optional, astronomy/physics only: refereed journals via NASA ADS. Needs the
+# ADS_API_TOKEN secret; delete this section (or skip the secret) to use arXiv only.
+ads:
+  lookback_days: 14         # journals reach ADS with a lag; seen.json prevents repeats
+  max_results: 200
+  journals: [ApJ, ApJS, ApJL, MNRAS, A&A, AJ, PASP, A&C, RASTI]
+  query_terms:
+    - machine learning
+    - deep learning
+    - neural network
+    - foundation model
+    - transformer
+    - representation learning
+    - self-supervised
+
+# Ranking ------------------------------------------------------------------
+embedding_model: allenai/specter2_base
+# Similarity components are z-scored across the day's candidates (range ~±2),
+# then combined with these weights; venue adds weight * tier (0-1).
+weights:
+  topic: 1.0           # max similarity to an interests.md topic
+  liked: 1.0           # decay-weighted similarity to liked papers
+  disliked: 0.6        # penalty for similarity to disliked papers
+  venue: 0.5
+like_half_life_days: 60
+seed_like_boost: 1.5   # papers from your local Papers folder count extra
+
+venue_tiers:           # matched case-insensitively in venue / journal_ref / comments
+  1.0: [NeurIPS, ICML, ICLR, KDD, Nature, Science, Nature Astronomy]
+  0.8: [ApJ, Astrophysical Journal, MNRAS, Monthly Notices, A&A, Astronomy & Astrophysics, AJ, Astronomical Journal, ApJS, AAAI, IJCAI, TMLR, JMLR]
+  0.6: [ML4PS, Machine Learning and the Physical Sciences, Astronomy and Computing, RASTI, PASP, CVPR, ICCV, ECCV]
+
+# Digest -------------------------------------------------------------------
+claude_candidates: 30   # top N handed to Claude
+explore_slots: 2        # random picks from ranks 31-150 to avoid a filter bubble
+digest_size: 8          # papers Claude selects (excluding exploration picks)
+close_issues_after_days: 7

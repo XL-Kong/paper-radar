@@ -1,0 +1,59 @@
+name: Weekly interests update
+
+on:
+  schedule:
+    - cron: "23 1 * * 6"     # Saturday 01:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: read
+  id-token: write
+
+concurrency: radar
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HAS_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install requests==2.32.3 PyYAML==6.0.2 numpy==2.1.3
+
+      - name: Summarize the week's feedback
+        id: fb
+        run: python -c "from radar.main import weekly; weekly()"
+
+      - name: Claude proposes interests.md edits
+        if: env.HAS_CLAUDE == 'true' && steps.fb.outputs.has_feedback == 'true'
+        timeout-minutes: 10
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: "Follow the instructions in prompts/weekly.md."
+          claude_args: "--model sonnet --max-turns 8 --allowedTools Read,Edit,Write"
+
+      - name: Open a PR for your approval
+        if: steps.fb.outputs.has_feedback == 'true'
+        run: |
+          git diff --quiet -- interests.md && { echo "No changes proposed"; exit 0; }
+          branch="interests/$(date -u +%F)"
+          git config user.name "paper-radar[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add interests.md CHANGELOG-interests.md
+          git commit -m "Proposed interests update $(date -u +%F)"
+          git push -u origin "$branch"
+          gh pr create --title "🧭 Proposed interests update · $(date -u +%F)" \
+            --body "@${{ github.repository_owner }} Based on this week's 👍/👎. See CHANGELOG-interests.md in the diff for reasons. Merge to apply, close to reject."

@@ -1,0 +1,52 @@
+name: Diagnostics
+
+on:
+  workflow_dispatch:
+    inputs:
+      email_test:
+        description: "Open a test issue to check notification email"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ADS_API_TOKEN: ${{ secrets.ADS_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Notification email test
+        if: inputs.email_test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create -R ${{ github.repository }} --title "📬 Email test $(date -u +'%F %H:%M')" \
+            --body "@${{ github.repository_owner }} If this reached your inbox, digest emails will too. You can close this issue."
+
+      - name: ADS query smoke test
+        if: env.ADS_API_TOKEN != ''
+        run: |
+          for q in 'entdate:[NOW-4DAYS TO NOW] property:refereed' \
+                   'entdate:[NOW-4DAYS TO NOW] property:refereed bibstem:("ApJ" OR "MNRAS" OR "A&A")' \
+                   'entdate:[NOW-4DAYS TO NOW] property:refereed bibstem:("ApJ" OR "MNRAS" OR "A&A") abs:("machine learning" OR "neural network")'; do
+            echo "Q: $q"
+            curl -sG https://api.adsabs.harvard.edu/v1/search/query -H "Authorization: Bearer $ADS_API_TOKEN" \
+              --data-urlencode "q=$q" -d rows=1 -d fl=bibcode | python3 -c "import sys,json; d=json.load(sys.stdin); print(' ->', d.get('response',{}).get('numFound'), d.get('error',''))"
+          done
+
+      - name: Claude auth smoke test
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: "Reply with the single word OK."
+          show_full_output: true
+          claude_args: "--model sonnet --max-turns 1"
