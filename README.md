@@ -14,9 +14,9 @@ arXiv RSS + NASA ADS (optional)
         │  new papers, deduplicated against everything already seen
         ▼
 SPECTER2 ranking ── your topics, 👍 papers, 👎 papers, venue tiers
-        │  top 30 + 2 random "exploration" picks
+        │  best 8 of each topic + 2 random "exploration" picks
         ▼
-Claude picks ~8 and writes TL;DR / why it matters / key insight
+Claude picks up to 2 per topic and writes TL;DR / why it matters / key insight
         │
         ▼
 GitHub issue in your inbox ── tick 👍 / 👎 ── feeds tomorrow's ranking
@@ -53,6 +53,13 @@ similarity to your best-matching topic in `interests.md`, similarity to papers
 you liked (decaying with a 60-day half-life), a penalty for resembling papers
 you disliked, and a bonus for venues you rank highly. All weights are in
 `config.yaml`.
+
+**Grouped by topic.** With two or more topics in `interests.md`, every paper is
+assigned to the topic it stands out in, each topic is ranked separately, and the
+digest has one section per topic. A field with three relevant papers a week then
+gets its place beside a field with thirty a day. Claude leaves a topic out when
+nothing that day is really about it, and the digest says so in one line. Set
+`group_by_topic: false` in `config.yaml` for a single ranked list.
 
 **Claude is optional.** Without a Claude secret, or when the Claude step fails
 or hits a usage limit, the digest still arrives, ranked by embeddings alone and
@@ -92,7 +99,7 @@ notifications for *Participating* are on.
 | File | What to change |
 | --- | --- |
 | `interests.md` | Your research profile. Each `## ` section is a topic and is embedded for ranking, so write one dense paragraph full of concrete methods, models, datasets and phrases. `## Preferences` is read by Claude only. |
-| `config.yaml` | arXiv categories (`full_categories` takes everything; `filtered_categories` keeps papers that match `filter_phrases`), ADS journals and query (delete the `ads:` section outside astronomy), venue tiers, ranking weights, digest size. |
+| `config.yaml` | arXiv categories (`full_categories` takes everything; `filtered_categories` keeps papers that match `filter_phrases`), ADS journals and query (delete the `ads:` section outside astronomy), venue tiers, ranking weights, grouping by topic and digest size. |
 | `state/seed_ids.txt` | arXiv ids of papers you love, one per line. They count as strong likes from day one. `scripts/sync_local_papers.sh ~/Papers` adds the ids of PDFs named like `1706.03762v2.pdf`. |
 | `.github/workflows/daily.yml` | Schedule (UTC). Keep it on Mon–Fri, after 02:00 UTC, so it runs after each arXiv announcement. |
 | `prompts/daily.md`, `prompts/weekly.md` | What Claude is asked to do each day and each week. |
@@ -102,8 +109,8 @@ notifications for *Participating* are on.
 - **GitHub Actions**: a daily run usually takes 2–7 minutes (CPU-only PyTorch,
   with the model cached), so roughly 100–150 minutes a month. That fits within
   the free quota for private repositories; public repositories don't use quota.
-- **Claude**: one Sonnet call a day, with up to 32 abstracts, plus one call a
-  week. With a subscription token this counts towards your normal usage
+- **Claude**: one Sonnet call a day, with 8 abstracts per topic (32 in all when
+  not grouped), plus one call a week. With a subscription token this counts towards your normal usage
   limits.
 
 ## Privacy

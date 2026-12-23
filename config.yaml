@@ -54,7 +54,14 @@ venue_tiers:           # matched case-insensitively in venue / journal_ref / com
   0.6: [ML4PS, Machine Learning and the Physical Sciences, Astronomy and Computing, RASTI, PASP, CVPR, ICCV, ECCV]
 
 # Digest -------------------------------------------------------------------
+# Grouped by topic (needs two or more topics in interests.md): each topic is
+# ranked separately and gets its own section, so a field with few papers a day
+# is not crowded out by a field with many. Claude may leave a topic empty.
+group_by_topic: true
+per_topic_candidates: 8 # best N of each topic handed to Claude
+per_topic_picks: 2      # most papers shown per topic
+# Used when group_by_topic is false, or interests.md has a single topic:
 claude_candidates: 30   # top N handed to Claude
-explore_slots: 2        # random picks from ranks 31-150 to avoid a filter bubble
 digest_size: 8          # papers Claude selects (excluding exploration picks)
+explore_slots: 2        # random picks from further down the ranking, to avoid a filter bubble
 close_issues_after_days: 7

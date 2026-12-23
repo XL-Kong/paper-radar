@@ -43,6 +43,9 @@ def prepare():
     likes += load_jsonl(SEEDS)
     print(f"Feedback: {len(likes)} likes (incl. seeds), {len(dislikes)} dislikes")
 
+    names = [n for n, _ in topics()]
+    grouped = bool(cfg.get("group_by_topic")) and len(names) > 1
+
     papers = sources.arxiv_recent(cfg["arxiv"])
     print(f"arXiv: {len(papers)}")
     ads = sources.ads_recent(cfg.get("ads"))
@@ -55,8 +58,13 @@ def prepare():
 
     if papers:
         rank.score(papers, topics(), likes, dislikes, cfg, t)
-        n = cfg["claude_candidates"]
-        top, rest = papers[:n], papers[n:150]
+        if grouped:
+            top = rank.top_per_topic(papers, names, cfg["per_topic_candidates"])
+            chosen = {p["id"] for p in top}
+            rest = [p for p in papers[:150] if p["id"] not in chosen]
+        else:
+            n = cfg["claude_candidates"]
+            top, rest = papers[:n], papers[n:150]
         sources.s2_enrich(top)  # venue/citations for Claude's context only
         rng = random.Random(t.isoformat())
         explore = rng.sample(rest, min(cfg["explore_slots"], len(rest)))
@@ -70,8 +78,11 @@ def prepare():
         seen[p["id"]] = t.isoformat()
     cutoff = (t - dt.timedelta(days=120)).isoformat()
     save_json(SEEN, {k: v for k, v in seen.items() if v >= cutoff})
-    save_json(CANDIDATES, {"date": t.isoformat(), "fetched": len(papers),
-                           "digest_size": cfg["digest_size"], "papers": candidates})
+    out = {"date": t.isoformat(), "fetched": len(papers),
+           "digest_size": cfg["digest_size"], "papers": candidates}
+    if grouped:   # the prompt and the digest switch to per-topic mode on these keys
+        out.update(topics=names, per_topic_picks=cfg["per_topic_picks"])
+    save_json(CANDIDATES, out)
     print(f"Wrote {len(candidates)} candidates")
 
 
@@ -96,15 +107,19 @@ def publish():
     cands = data["papers"]
     picks = _valid_picks(cands)
     mode = "claude" if picks else "fallback"
+    topic_names, per_topic = data.get("topics"), data.get("per_topic_picks")
     if not picks:
-        picks = digest.fallback_picks(cands, cfg["digest_size"])
+        picks = digest.fallback_picks(cands, cfg["digest_size"], topic_names, per_topic)
+    elif topic_names:
+        picks["picks"] = digest.cap_per_topic(picks["picks"], cands, topic_names, per_topic)
     # Exploration picks are always shown, even if Claude dropped them.
     picked = {p["id"] for p in picks["picks"]}
     picks["picks"] += [{"id": c["id"], "tldr": digest._snippet(c["abstract"])}
                        for c in cands if c.get("explore") and c["id"] not in picked]
 
     owner = os.environ.get("GITHUB_REPOSITORY_OWNER", "me")
-    body, n = digest.render(data["date"], picks, cands, data["fetched"], owner, mode)
+    body, n = digest.render(data["date"], picks, cands, data["fetched"], owner, mode,
+                            topic_names)
     DIGESTS.mkdir(exist_ok=True)
     (DIGESTS / f"{data['date']}.md").write_text(body + "\n")
 
