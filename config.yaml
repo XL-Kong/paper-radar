@@ -1,25 +1,70 @@
-# Paper radar configuration. The defaults below are a worked example for
-# astronomy + machine learning; /setup-paper-radar rewrites them for your field.
+# Paper radar configuration.
 # arXiv category list: https://arxiv.org/category_taxonomy
 
 # Sources ------------------------------------------------------------------
 arxiv:                      # via rss.arxiv.org: each run takes that day's announcement
-  # Whole categories (astro is small enough to take everything)
-  full_categories: [astro-ph.IM, astro-ph.GA, astro-ph.SR, astro-ph.HE, astro-ph.CO, astro-ph.EP]
-  # Large ML categories are pre-filtered by these phrases in title/abstract
-  filtered_categories: [cs.LG, stat.ML, cs.AI, cs.CV]
+  # Whole categories: instrumentation and methods, stars, and the Galaxy
+  full_categories: [astro-ph.IM, astro-ph.SR, astro-ph.GA]
+  # Large categories are pre-filtered by these phrases in title/abstract
+  filtered_categories: [cs.LG, stat.ML, cs.AI, cs.CV, cs.CL, cs.HC, eess.SP, q-bio.QM, physics.med-ph,
+                        astro-ph.CO, astro-ph.HE, astro-ph.EP]
   # Case-insensitive whole words/phrases matched in title or abstract
   filter_phrases:
+    # time series and tokenization
     - time series
     - tokenization
     - tokenizer
     - foundation model
     - irregularly sampled
+    - asynchronous
+    - multi-sensor
+    - state space model
+    - delay embedding
+    - phase space
+    - Koopman
+    - dynamical system
+    # physiological signals and sleep
+    - ECG
+    - electrocardiogram
+    - PPG
+    - photoplethysmography
+    - blood pressure
+    - polysomnography
+    - sleep
+    - apnea
+    - biosignal
+    - physiological signal
+    - wearable
+    # radar vital signs
+    - FMCW
+    - mmWave
+    - millimeter-wave
+    - vital sign
+    - heartbeat
+    - respiration
+    # cognitive load
+    - cognitive load
+    - mental workload
+    - stress detection
+    # astronomy
     - light curve
     - spectra
     - astronomy
     - astronomical
-    - state space model
+    - Gaia
+    - stellar
+    # representation learning and world models
+    - world model
+    - JEPA
+    - joint-embedding
+    - latent dynamics
+    - missing modality
+    # agents for science
+    - scientific discovery
+    - AI scientist
+    - co-scientist
+    - research agent
+    - AI for science
 
 # Optional, astronomy/physics only: refereed journals via NASA ADS. Needs the
 # ADS_API_TOKEN secret; delete this section (or skip the secret) to use arXiv only.
@@ -49,9 +94,13 @@ like_half_life_days: 60
 seed_like_boost: 1.5   # papers from your local Papers folder count extra
 
 venue_tiers:           # matched case-insensitively in venue / journal_ref / comments
-  1.0: [NeurIPS, ICML, ICLR, KDD, Nature, Science, Nature Astronomy]
-  0.8: [ApJ, Astrophysical Journal, MNRAS, Monthly Notices, A&A, Astronomy & Astrophysics, AJ, Astronomical Journal, ApJS, AAAI, IJCAI, TMLR, JMLR]
-  0.6: [ML4PS, Machine Learning and the Physical Sciences, Astronomy and Computing, RASTI, PASP, CVPR, ICCV, ECCV]
+  1.0: [NeurIPS, ICML, ICLR, KDD, Nature, Science, Nature Astronomy, IMWUT, UbiComp,
+        "Interactive, Mobile, Wearable and Ubiquitous Technologies", "CHI 20", CHI Conference]
+  0.8: [ApJ, Astrophysical Journal, MNRAS, Monthly Notices, A&A, Astronomy & Astrophysics, AJ, Astronomical Journal, ApJS,
+        AAAI, IJCAI, TMLR, JMLR, TMTT, Microwave Theory and Techniques, JBHI, Biomedical and Health Informatics,
+        TBME, Transactions on Biomedical Engineering, npj Digital Medicine]
+  0.6: [ML4PS, Machine Learning and the Physical Sciences, Astronomy and Computing, RASTI, PASP, CVPR, ICCV, ECCV,
+        Instrumentation and Measurement, Physiological Measurement, MobiCom, SenSys, ICASSP, EMBC, ML4H, CHIL]
 
 # Digest -------------------------------------------------------------------
 # Grouped by topic (needs two or more topics in interests.md): each topic is

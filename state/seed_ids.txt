@@ -1,3 +1,11 @@
 # arXiv ids of papers you care about (strong likes). One per line, e.g. 1706.03762
 # scripts/sync_local_papers.sh appends ids from PDFs in ~/Documents/Papers.
 # Prefix a line with ! to keep an id here without using it.
+# Universal Delay Embedding (time-series tokens as dynamical state)
+2509.12080
+# Panda (pretrained model for chaotic dynamics)
+2505.13755
+# SpecCLIP (stellar spectra foundation model)
+2507.01939
+# AION-1 (multimodal astronomy foundation model)
+2510.17960
