@@ -12,8 +12,8 @@ unless they ask for more.
 How it works (explain briefly if they ask): each weekday a GitHub Action reads
 the day's arXiv announcement (and optionally NASA ADS journals), ranks new
 papers by SPECTER2 embedding similarity to the topics in `interests.md` and to
-papers they liked, has Claude pick and summarize the best few, and opens a
-GitHub issue. Ticking 👍/👎 boxes in the issue trains the ranking. A weekly
+papers they liked, has Claude pick and summarize the best few of each topic,
+and opens a GitHub issue with one section per topic. Ticking 👍/👎 boxes in the issue trains the ranking. A weekly
 job proposes `interests.md` edits as a pull request.
 
 Work through the steps in order. Ask the questions of a step together, in one
@@ -66,7 +66,9 @@ Show them the draft and revise it until they are happy.
   Matching is a case-insensitive substring match on the venue string, so add
   both short and long names (e.g. `MNRAS` and `Monthly Notices`).
 - Leave `weights`, `embedding_model` and the other numbers alone unless they
-  ask. `digest_size` (default 8) is the one setting people commonly change.
+  ask. The settings people commonly change are `per_topic_picks` (default 2:
+  the most papers shown per topic) and, for a single ranked list instead of one
+  section per topic, `group_by_topic: false` with `digest_size` (default 8).
 
 ## 4. Seed papers
 

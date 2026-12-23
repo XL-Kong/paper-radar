@@ -51,7 +51,18 @@ def score(papers, topics, likes, dislikes, cfg, today):
     sep = emb.tok.sep_token
     P = emb([paper_text(p, sep) for p in papers])
     T = emb([f"{n}{sep}{t}" for n, t in topics])
-    topic_sim = (P @ T.T).max(axis=1)
+    S = P @ T.T                                       # papers x topics
+    rows = np.arange(len(papers))
+    if cfg.get("group_by_topic") and len(papers) >= 8:
+        # Z-score each topic's column, so a paper goes to the topic it stands out
+        # in. Raw similarity favours broadly worded topics and starves narrow ones.
+        Zt = (S - S.mean(axis=0)) / (S.std(axis=0) + 1e-9)
+        best_topic = Zt.argmax(axis=1)
+        topic_part = Zt[rows, best_topic]
+    else:
+        best_topic = S.argmax(axis=1)
+        topic_part = _z(S.max(axis=1))
+    topic_sim = S[rows, best_topic]
 
     def decayed(rows):
         if not rows:
@@ -76,10 +87,9 @@ def score(papers, topics, likes, dislikes, cfg, today):
 
     W = cfg["weights"]
     venue = np.array([venue_tier(p.get("venue", ""), cfg["venue_tiers"]) for p in papers])
-    total = (W["topic"] * _z(topic_sim) + W["liked"] * _z(liked_sim)
+    total = (W["topic"] * topic_part + W["liked"] * _z(liked_sim)
              - (W["disliked"] * _z(disliked_sim) if D is not None else 0)
              + W["venue"] * venue)
-    best_topic = (P @ T.T).argmax(axis=1)
     for i, p in enumerate(papers):
         p["score"] = round(float(total[i]), 3)
         p["why"] = {"topic": topics[best_topic[i]][0],
@@ -89,3 +99,12 @@ def score(papers, topics, likes, dislikes, cfg, today):
                     "venue_tier": venue[i]}
     papers.sort(key=lambda p: -p["score"])
     return papers
+
+
+def top_per_topic(papers, topic_names, k):
+    """The k best-scoring papers of each topic, in topic order. `papers` must
+    already be scored (sorted by score, each with why.topic)."""
+    out = []
+    for name in topic_names:
+        out += [p for p in papers if p["why"]["topic"] == name][:k]
+    return out
